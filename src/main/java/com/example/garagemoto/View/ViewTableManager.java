@@ -6,6 +6,8 @@ import javafx.beans.property.SimpleStringProperty;
 import javafx.beans.property.StringProperty;
 
 public class ViewTableManager {
+    private final IntegerProperty requestId;
+    private final IntegerProperty pieceId;
     private  StringProperty requestMotif;
     private  StringProperty requestComment;
 
@@ -23,6 +25,7 @@ public class ViewTableManager {
     private  StringProperty mess_User;
     //Constructor
     public ViewTableManager(
+        int _requestId,
         String _requestMotif,
         String _requestComment,
 
@@ -31,6 +34,7 @@ public class ViewTableManager {
         String _adresse, 
         int _telephoneNumber,
 
+        int _pieceId,
         String _pieceName, 
         int _pieceType, 
         int _piecePrix,
@@ -38,6 +42,8 @@ public class ViewTableManager {
         String _mess_Garage, 
         String _mess_User
         ) {
+        requestId = new SimpleIntegerProperty(_requestId);
+        pieceId = new SimpleIntegerProperty(_pieceId);
         requestMotif = new SimpleStringProperty(_requestMotif);
         requestComment = new SimpleStringProperty(_requestComment);
 
@@ -56,6 +62,14 @@ public class ViewTableManager {
 
 
     //Getters
+
+    public int getRequestId() {
+        return requestId.get();
+    }
+
+    public int getPieceId() {
+        return pieceId.get();
+    }
 
     public String getMotif() {
         return requestMotif.get();
@@ -102,6 +116,14 @@ public class ViewTableManager {
     }
 
     //Property's
+    public IntegerProperty requestIdProperty() {
+        return requestId;
+    }
+
+    public IntegerProperty pieceIdProperty() {
+        return pieceId;
+    }
+
     public StringProperty requestMotifProperty() {
         return requestMotif;
     }

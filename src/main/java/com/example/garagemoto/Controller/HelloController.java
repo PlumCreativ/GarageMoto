@@ -1,229 +1,235 @@
 package com.example.garagemoto.Controller;
 
 import com.example.garagemoto.Model.BD;
-import com.example.garagemoto.View.ViewTableGarage;
 import com.example.garagemoto.View.ViewTableManager;
-import com.example.garagemoto.View.ViewTableRdv;
-import com.example.garagemoto.View.ViewTableMessage;
 import com.example.garagemoto.View.ViewTablePieces;
-import com.example.garagemoto.View.ViewTableUser;
 
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
 import javafx.fxml.Initializable;
-
-import javafx.scene.control.*;
+import javafx.scene.control.Alert;
+import javafx.scene.control.ButtonType;
+import javafx.scene.control.ChoiceBox;
+import javafx.scene.control.TableColumn;
+import javafx.scene.control.TableView;
+import javafx.scene.control.TextArea;
+import javafx.scene.control.TextField;
 import javafx.scene.control.cell.PropertyValueFactory;
 
 import java.net.URL;
-
-import java.sql.Connection;
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
-import java.sql.SQLException;
+import java.util.Optional;
 import java.util.ResourceBundle;
 
+public class HelloController implements Initializable {
 
-public class HelloController implements Initializable{
-
-    //Functions
     @FXML
     private TextField motifField;
 
     @FXML
-    private TextField commentField;
+    private TextArea commentField;
 
-    //Pieces variables
+    @FXML
+    private TextField clientField;
+
+    @FXML
+    private TextField mailField;
+
+    @FXML
+    private TextField adresseField;
+
     @FXML
     private ChoiceBox<ViewTablePieces> choicePiece;
 
-    
-
-    //Table Message
     @FXML
-    private TableView<ViewTableMessage> tableMessage;
+    private TableView<ViewTableManager> tableView;
 
     @FXML
-    private TableColumn<ViewTableMessage, Integer> tableMessageId;
+    private TableColumn<ViewTableManager, String> tableMotif;
 
     @FXML
-    private TableColumn<ViewTableMessage, String> tableMessGarage;
+    private TableColumn<ViewTableManager, String> tableComment;
 
     @FXML
-    private TableColumn<ViewTableMessage, String> tableMessUser;
-
-    //Table User
-    @FXML
-    private TableView<ViewTableUser> tableUser;
+    private TableColumn<ViewTableManager, String> tableUserName;
 
     @FXML
-    private TableColumn<ViewTableUser, Integer> tableUserId;
-    
-    @FXML
-    private TableColumn<ViewTableUser, String> tableUserName;
-    
-    @FXML
-    private TableColumn<ViewTableUser, String> tableUserEmail;
-    
-    @FXML
-    private TableColumn<ViewTableUser, String> tableUserAdresse;
-    
-    @FXML
-    private TableColumn<ViewTableUser, Integer> tableTelephoneNumber;
-
-    //Table Garage
-    @FXML
-    private TableView<ViewTableGarage> tableGarage;
+    private TableColumn<ViewTableManager, String> tableUserEmail;
 
     @FXML
-    private TableColumn<ViewTableGarage, Integer> tableGarageId;
+    private TableColumn<ViewTableManager, String> tableUserAdresse;
 
     @FXML
-    private TableColumn<ViewTableGarage, String> tableGarageName;
+    private TableColumn<ViewTableManager, Integer> tableTelephoneNumber;
 
     @FXML
-    private TableColumn<ViewTableGarage, String> tableGarageAdresse;
+    private TableColumn<ViewTableManager, String> tablePieceName;
 
     @FXML
-    private TableColumn<ViewTableGarage, String> tableGarageEmail;
-
-    //Table Pieces
+    private TableColumn<ViewTableManager, Integer> tablePiecePrix;
 
     @FXML
-    private TableView<ViewTablePieces> tablePieces;
-    
-    @FXML
-    private TableColumn<ViewTablePieces, Integer> tablePiecesId;
-    
-    @FXML
-    private TableColumn<ViewTablePieces, String> tablePieceName;
-    
-    @FXML
-    private TableColumn<ViewTablePieces, Integer> tablePiecePrix;
-    
-    @FXML
-    private TableColumn<ViewTablePieces, Integer> tablePieceType;
-
-    //ObservableListe
-
-    
-    //Table Manager
-    @FXML
-    private TableView<ViewTableManager> tableView = new TableView<>();
+    private TableColumn<ViewTableManager, Integer> tablePieceType;
 
     @FXML
-    private TableColumn<ViewTableRdv, String> tableMotif;
-    
-    @FXML
-    private TableColumn<ViewTableRdv, String> tableComment;
+    private TableColumn<ViewTableManager, String> tableMessGarage;
 
     @FXML
-    private TableColumn<ViewTableRdv, Integer> tableId;
+    private TableColumn<ViewTableManager, String> tableMessUser;
 
+    private final BD database = new BD();
+    private final ObservableList<ViewTableManager> appointments = FXCollections.observableArrayList();
 
-    Connection conn = null;
-    PreparedStatement stmt = null;
-    ResultSet rs = null;
-    
     @Override
     public void initialize(URL location, ResourceBundle resources) {
+        tableMotif.setCellValueFactory(new PropertyValueFactory<>("requestMotif"));
+        tableComment.setCellValueFactory(new PropertyValueFactory<>("requestComment"));
+        tableUserName.setCellValueFactory(new PropertyValueFactory<>("userName"));
+        tableUserEmail.setCellValueFactory(new PropertyValueFactory<>("mail"));
+        tableUserAdresse.setCellValueFactory(new PropertyValueFactory<>("adresse"));
+        tableTelephoneNumber.setCellValueFactory(new PropertyValueFactory<>("telephoneNumber"));
+        tablePieceName.setCellValueFactory(new PropertyValueFactory<>("pieceName"));
+        tablePiecePrix.setCellValueFactory(new PropertyValueFactory<>("piecePrix"));
+        tablePieceType.setCellValueFactory(new PropertyValueFactory<>("pieceType"));
+        tableMessGarage.setCellValueFactory(new PropertyValueFactory<>("mess_Garage"));
+        tableMessUser.setCellValueFactory(new PropertyValueFactory<>("mess_User"));
 
-        //Rdv        
-        tableMotif.setCellValueFactory(new PropertyValueFactory<ViewTableRdv, String>("requestMotif"));
-        tableComment.setCellValueFactory(new PropertyValueFactory<ViewTableRdv, String>("requestComment"));
+        tableView.setItems(appointments);
+        loadPieces();
+        refreshTable();
 
-        //Message
-        tableMessGarage.setCellValueFactory(new PropertyValueFactory<ViewTableMessage, String>("mess_Garage"));
-        tableMessUser.setCellValueFactory(new PropertyValueFactory<ViewTableMessage, String>("mess_User"));
-
-        //Pieces        
-        tablePieceName.setCellValueFactory(new PropertyValueFactory<ViewTablePieces, String>("PieceName"));
-        tablePiecePrix.setCellValueFactory(new PropertyValueFactory<ViewTablePieces, Integer>("piecePrix"));
-        tablePieceType.setCellValueFactory(new PropertyValueFactory<ViewTablePieces, Integer>("pieceType"));
-        
-        //Garage
-        //TODO---------------------------------------------------------------------------------------------------------------------------
-
-        //User
-        tableUserName.setCellValueFactory(new PropertyValueFactory<ViewTableUser, String>("userName")) ;
-        tableUserEmail.setCellValueFactory(new PropertyValueFactory<ViewTableUser, String>("mail")) ;
-        tableUserAdresse.setCellValueFactory(new PropertyValueFactory<ViewTableUser, String>("adresse")) ;
-        tableTelephoneNumber.setCellValueFactory(new PropertyValueFactory<ViewTableUser, Integer>("telephoneNumber")) ;
-
-        //Displayable Liste
-        // List<ViewTableRdv> rdvList = new ArrayList<>();
-        ObservableList<ViewTableManager> Displayable = FXCollections.observableArrayList();
-
-        Displayable.addAll(
-            BD.getAllRequest()
+        tableView.getSelectionModel().selectedItemProperty().addListener(
+            (observable, previous, selected) -> fillForm(selected)
         );
-        // tableView.getColumns().addAll(
-
-        //     //Piece
-        //     tablePieceName,
-            
-        //     //User
-        //     tableUserName, 
-            
-        //     //RDV
-        //     tableMotif, 
-        //     tableComment,
-
-        //     //Garage
-        //     tableMessGarage, 
-        //     tableMessUser
-            
-
-        //     // tableId
-            
-        //     );
-        tableView.setItems(Displayable);
-
     }
-
 
     @FXML
-    private void initialiseChoiceBox() throws SQLException {
-        this.choicePiece.getItems().clear();
-        BD piceBD = new BD();
+    private void onSave() {
+        String motif = textOrEmpty(motifField);
+        if (motif.isBlank()) {
+            showAlert(Alert.AlertType.WARNING, "Motif manquant", "Saisis un motif avant d'enregistrer le rendez-vous.");
+            return;
+        }
 
-
-        ViewTablePieces allRequests = piceBD.getPiecesRequests();
-
-        // while (allRequests.next()) {
-        //     int id_piece = allRequests.getInt("id_piece");
-        //     String NomPiece = allRequests.getString("nom_piece");
-        //     int PrixPiece = allRequests.getInt("prix_piece");
-        //     int TypePiece = allRequests.getInt("type_piece");
-        //     ViewTablePieces pieceObject = new ViewTablePieces(
-        //         id_piece, 
-        //         NomPiece, 
-        //         PrixPiece, 
-        //         TypePiece);
-            
-        //     System.out.println(
-        //         "id    :" + id_piece 
-        //         + "  Nom de la piece  :" 
-        //         + NomPiece + "  prix de la piece : " 
-        //         + PrixPiece + " type de piece " 
-        //         + TypePiece + " ."
-        //     );
-        //}
-        this.choicePiece.getItems().addAll(allRequests);        
-        
-
+        database.addRDVRequest(motif, textOrEmpty(commentField), selectedPieceId());
+        refreshTable();
+        clearForm();
     }
 
+    @FXML
+    private void onUpdate() {
+        ViewTableManager selected = tableView.getSelectionModel().getSelectedItem();
+        if (selected == null) {
+            showAlert(Alert.AlertType.INFORMATION, "Aucune selection", "Choisis un rendez-vous dans le tableau pour le modifier.");
+            return;
+        }
 
-    // public void setTaskData(ActionEvent event) {
+        String motif = textOrEmpty(motifField);
+        if (motif.isBlank()) {
+            showAlert(Alert.AlertType.WARNING, "Motif manquant", "Le motif ne peut pas etre vide.");
+            return;
+        }
 
-    //     ViewTablePieces selectedPiece = choicePiece.getValue();
+        database.updateRDVRequest(
+            selected.getRequestId(),
+            motif,
+            textOrEmpty(commentField),
+            selectedPieceId()
+        );
+        refreshTable();
+    }
 
-    //     this.TaskUpdateTest.setText(selectedPiece.getPieceName());
-    //     this.infinisCheckUpdate.setSelected(selectedPiece.getPieceType());
-    //     this.infinisCheckUpdate.setSelected(selectedPiece.getPieceType());
+    @FXML
+    private void onDelete() {
+        ViewTableManager selected = tableView.getSelectionModel().getSelectedItem();
+        if (selected == null) {
+            showAlert(Alert.AlertType.INFORMATION, "Aucune selection", "Choisis un rendez-vous dans le tableau pour le supprimer.");
+            return;
+        }
 
-        
-    // }
+        Alert confirm = new Alert(Alert.AlertType.CONFIRMATION);
+        confirm.setTitle("Supprimer le rendez-vous");
+        confirm.setHeaderText("Supprimer ce rendez-vous ?");
+        confirm.setContentText(selected.getMotif());
+        Optional<ButtonType> answer = confirm.showAndWait();
+        if (answer.isEmpty() || answer.get() != ButtonType.OK) {
+            return;
+        }
+
+        database.delateRequest(selected.getRequestId());
+        refreshTable();
+        clearForm();
+    }
+
+    private void loadPieces() {
+        choicePiece.getItems().setAll(database.getPiecesRequests());
+    }
+
+    private void refreshTable() {
+        appointments.setAll(BD.getAllRequest());
+    }
+
+    private void fillForm(ViewTableManager selected) {
+        if (selected == null) {
+            return;
+        }
+        motifField.setText(nullToEmpty(selected.getMotif()));
+        commentField.setText(nullToEmpty(selected.getComment()));
+        clientField.setText(nullToEmpty(selected.getUserName()));
+        mailField.setText(nullToEmpty(selected.getMaile()));
+        adresseField.setText(nullToEmpty(selected.getAdresse()));
+        selectPieceById(selected.getPieceId());
+    }
+
+    private void selectPieceById(int pieceId) {
+        if (pieceId == 0) {
+            choicePiece.getSelectionModel().clearSelection();
+            return;
+        }
+        for (ViewTablePieces piece : choicePiece.getItems()) {
+            if (piece.getRequest_piecesId() == pieceId) {
+                choicePiece.setValue(piece);
+                return;
+            }
+        }
+        choicePiece.getSelectionModel().clearSelection();
+    }
+
+    private Integer selectedPieceId() {
+        ViewTablePieces piece = choicePiece.getValue();
+        if (piece == null) {
+            return null;
+        }
+        return piece.getRequest_piecesId();
+    }
+
+    private void clearForm() {
+        motifField.clear();
+        commentField.clear();
+        clientField.clear();
+        mailField.clear();
+        adresseField.clear();
+        choicePiece.getSelectionModel().clearSelection();
+        tableView.getSelectionModel().clearSelection();
+    }
+
+    private static String textOrEmpty(TextField field) {
+        return field.getText() == null ? "" : field.getText().trim();
+    }
+
+    private static String textOrEmpty(TextArea field) {
+        return field.getText() == null ? "" : field.getText().trim();
+    }
+
+    private static String nullToEmpty(String value) {
+        return value == null ? "" : value;
+    }
+
+    private static void showAlert(Alert.AlertType type, String title, String message) {
+        Alert alert = new Alert(type);
+        alert.setTitle(title);
+        alert.setHeaderText(null);
+        alert.setContentText(message);
+        alert.showAndWait();
+    }
 }

@@ -1,19 +1,21 @@
 package com.example.garagemoto.Model;
 
-import javafx.collections.FXCollections;
-import javafx.collections.ObservableList;
-import javafx.fxml.FXML;
-import javafx.scene.control.TableView;
-
-import java.sql.*;
-import java.util.List;
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Statement;
 
 import com.example.garagemoto.View.ViewTableGarage;
 import com.example.garagemoto.View.ViewTableManager;
-import com.example.garagemoto.View.ViewTableRdv;
 import com.example.garagemoto.View.ViewTableMessage;
 import com.example.garagemoto.View.ViewTablePieces;
+import com.example.garagemoto.View.ViewTableRdv;
 import com.example.garagemoto.View.ViewTableUser;
+
+import javafx.collections.FXCollections;
+import javafx.collections.ObservableList;
 
 public class BD{
 
@@ -24,79 +26,95 @@ public class BD{
 
 
     Connection conn = null;
+
+    /**
+     * Construit l'URL JDBC à partir des variables d'environnement (ou propriétés système).
+     * Variables supportées :
+     *   DB_HOST     – hôte MySQL          (défaut : localhost)
+     *   DB_PORT     – port MySQL           (défaut : 3306)
+     *   DB_NAME     – nom de la base       (défaut : moto)
+     *   DB_USER     – utilisateur MySQL    (défaut : root)
+     *   DB_PASSWORD – mot de passe MySQL   (défaut : root)
+     */
     public static Connection DbConnection(){
+
+        String host     = getEnv("DB_HOST",     "localhost");
+        String port     = getEnv("DB_PORT",     "3306");
+        String dbName   = getEnv("DB_NAME",     "moto");
+        String user     = getEnv("DB_USER",     "root");
+        String password = getEnv("DB_PASSWORD", "root");
+
+        String url = "jdbc:mysql://" + host + ":" + port + "/" + dbName
+                   + "?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Europe/Paris";
 
         try {
             Class.forName("com.mysql.cj.jdbc.Driver");
-            Connection conn = (Connection) DriverManager.getConnection("jdbc:mysql://localhost/moto", "root", "");
+            Connection conn = DriverManager.getConnection(url, user, password);
             return conn;
 
         } catch (Exception exception) {
-            throw new RuntimeException(exception);
-        }
-
-    }
-
-
-    //Add methods 
-    public void addRDVRequest(ViewTableRdv requestInfo){
-        Connection conn = null;
-        PreparedStatement stmt = null;
-
-        try {
-            conn = DbConnection();
-            String query = "INSERT INTO rdv(motif, comment) VALUES (?, ?)";
-            stmt = conn.prepareStatement(query);
-            stmt.setString(1, requestInfo.getMotif());
-            stmt.setString(2, requestInfo.getComment());
-
-            stmt.execute();
-            stmt.close();
-            conn.close();
-
-        }catch (SQLException e){
-            throw  new RuntimeException(e);
+            throw new RuntimeException(
+                "Impossible de se connecter à la base de données (" + url + ")", exception
+            );
         }
     }
 
-    public void updateRDVRequest(ViewTableRdv requestInfo){
-        Connection conn = null;
-        PreparedStatement stmt = null;
+    /**
+     * Lit d'abord les propriétés système (-D), puis les variables d'environnement,
+     * et retourne la valeur par défaut si aucune n'est définie.
+     */
+    private static String getEnv(String key, String defaultValue) {
+        String sysProp = System.getProperty(key);
+        if (sysProp != null && !sysProp.isEmpty()) return sysProp;
+        String envVar = System.getenv(key);
+        if (envVar != null && !envVar.isEmpty()) return envVar;
+        return defaultValue;
+    }
 
-        try{
-            conn = DbConnection();
-            String query = "UPDATE `rdv` SET motif = ?, comment = ? WHERE id = ?";
-            stmt = conn.prepareStatement(query);
-            stmt.setString(1, requestInfo.getMotif());
-            stmt.setString(2, requestInfo.getComment());
-            stmt.setInt(3, requestInfo.getRequestId());
 
-            //Execute & Close Request
+    public void addRDVRequest(String motif, String comment, Integer pieceId){
+        String query = "INSERT INTO rdv(motif, comment, id_piece) VALUES (?, ?, ?)";
+        try (Connection conn = DbConnection();
+             PreparedStatement stmt = conn.prepareStatement(query)) {
+            stmt.setString(1, motif);
+            stmt.setString(2, comment);
+            setNullableInt(stmt, 3, pieceId);
             stmt.executeUpdate();
-            stmt.close();
-            conn.close();
+        } catch (SQLException e){
+            throw new RuntimeException(e);
+        }
+    }
 
-        }catch (SQLException e){
-            throw  new RuntimeException(e);
+    public void updateRDVRequest(int requestId, String motif, String comment, Integer pieceId){
+        String query = "UPDATE rdv SET motif = ?, comment = ?, id_piece = ? WHERE id_rdv = ?";
+        try (Connection conn = DbConnection();
+             PreparedStatement stmt = conn.prepareStatement(query)) {
+            stmt.setString(1, motif);
+            stmt.setString(2, comment);
+            setNullableInt(stmt, 3, pieceId);
+            stmt.setInt(4, requestId);
+            stmt.executeUpdate();
+        } catch (SQLException e){
+            throw new RuntimeException(e);
         }
     }
 
     public void delateRequest(int taskId){
-        Connection conn = null;
-        PreparedStatement stmt = null;
-
-        try{
-            conn = DbConnection();
-            String query = "DELETE FROM rdv WHERE id = ?";
-            stmt = conn.prepareStatement(query);
+        String query = "DELETE FROM rdv WHERE id_rdv = ?";
+        try (Connection conn = DbConnection();
+             PreparedStatement stmt = conn.prepareStatement(query)) {
             stmt.setInt(1, taskId);
-
-            //Execute & Close Request
             stmt.executeUpdate();
-            stmt.close();
-            conn.close();
-        }catch (SQLException e){
-            throw  new RuntimeException(e);
+        } catch (SQLException e){
+            throw new RuntimeException(e);
+        }
+    }
+
+    private static void setNullableInt(PreparedStatement stmt, int index, Integer value) throws SQLException {
+        if (value == null || value == 0) {
+            stmt.setNull(index, java.sql.Types.INTEGER);
+        } else {
+            stmt.setInt(index, value);
         }
     }
 
@@ -140,43 +158,24 @@ public class BD{
     }
 
 
-    //Piece Database Request
-    public ViewTablePieces getPiecesRequests(){
-        Connection conn = DbConnection();
-        Statement stmt = null;
-        ResultSet rs = null;
-        
-        try{
-            String query = 
-            "SELECT * FROM pieces";
-            stmt = conn.createStatement();
-            rs = stmt.executeQuery(query);
-            
+    public ObservableList<ViewTablePieces> getPiecesRequests(){
+        ObservableList<ViewTablePieces> pieces = FXCollections.observableArrayList();
+        String query = "SELECT * FROM pieces";
+        try (Connection conn = DbConnection();
+             Statement stmt = conn.createStatement();
+             ResultSet rs = stmt.executeQuery(query)) {
             while (rs.next()) {
-                Integer id_piece = rs.getInt("id_piece");
-                String NomPiece = rs.getString("nom_piece");
-                Integer PrixPiece = rs.getInt("prix_piece");
-                Integer TypePiece = rs.getInt("type_piece");
-                pieceObject = new ViewTablePieces(
-                    id_piece, 
-                    NomPiece, 
-                    PrixPiece, 
-                    TypePiece);
-             
-                System.out.println(
-                    "id    :" + id_piece 
-                    + "  Nom de la piece  :" 
-                    + NomPiece + "  prix de la piece : " 
-                    + PrixPiece + " type de piece " 
-                    + TypePiece + " ."
-                );
+                pieces.add(new ViewTablePieces(
+                    rs.getInt("id_piece"),
+                    rs.getString("nom_piece"),
+                    rs.getInt("type_piece"),
+                    rs.getInt("prix_piece")
+                ));
             }
-            return pieceObject;
-            
-        }catch (SQLException e){
-            throw  new RuntimeException(e);
+        } catch (SQLException e){
+            throw new RuntimeException(e);
         }
-        
+        return pieces;
     }
 
     //User Database Request
@@ -333,60 +332,42 @@ public class BD{
     ObservableList<ViewTableManager> list = FXCollections.observableArrayList();
 
         try{
-            String query = 
-            "SELECT * " + // Selection of all database tables needed to fill tableView
-            "FROM rdv r JOIN garage g ON r.id_garage = g.id_garage " +
-            "JOIN message m ON r.id_message = m.id_message " +
-            "JOIN pieces p ON r.id_piece = p.id_piece " +
-            "JOIN user u ON r.id_user = u.id_user";
+            String query =
+            "SELECT r.id_rdv, r.motif, r.comment, r.id_piece, " +
+            "u.NomUser, u.Email, u.adresse, u.num_telephone, " +
+            "p.nom_piece, p.prix_piece, p.type_piece, " +
+            "m.messageGarage, m.messageUser " +
+            "FROM rdv r " +
+            "LEFT JOIN garage g ON r.id_garage = g.id_garage " +
+            "LEFT JOIN message m ON r.id_message = m.id_message " +
+            "LEFT JOIN pieces p ON r.id_piece = p.id_piece " +
+            "LEFT JOIN user u ON r.id_user = u.id_user";
             pr_stmt = conn.prepareStatement(query);
             rs = pr_stmt.executeQuery();
 
             ViewTableManager managerlist;
             while (rs.next()) {
 
-                //rdv data
-                Integer requestId = rs.getInt("id_rdv");
-                String  requestComment = rs.getString("comment");
-                String requestMotif = rs.getString("motif");
-
-                //User data
-                Integer id_user = rs.getInt("id_user");
-                String UserName = rs.getString("NomUser");
-                String UserEmail = rs.getString("Email");
-                String UserAdresse = rs.getString("adresse");
-                Integer TellNum = rs.getInt("num_telephone");
-
-                //Pieces data
-                Integer id_piece = rs.getInt("id_piece");
-                String NomPiece = rs.getString("nom_piece");
-                Integer PrixPiece = rs.getInt("prix_piece");
-                Integer TypePiece = rs.getInt("type_piece");
-
-                //Message data
-                Integer id_message = rs.getInt("id_message");
-                String mess_Garage = rs.getString("messageGarage");
-                String mess_User = rs.getString("messageUser");
-                //Creation Manager Object
                 managerlist = new ViewTableManager(
-                    requestMotif,                      
-                    requestComment,
-                    
-                    UserName, 
-                    UserEmail, 
-                    UserAdresse,
-                    TellNum,
+                    rs.getInt("id_rdv"),
+                    rs.getString("motif"),
+                    rs.getString("comment"),
 
-                    NomPiece, 
-                    PrixPiece, 
-                    TypePiece,
+                    rs.getString("NomUser"),
+                    rs.getString("Email"),
+                    rs.getString("adresse"),
+                    rs.getInt("num_telephone"),
 
-                    mess_Garage,
-                    mess_User
+                    rs.getInt("id_piece"),
+                    rs.getString("nom_piece"),
+                    rs.getInt("type_piece"),
+                    rs.getInt("prix_piece"),
+
+                    rs.getString("messageGarage"),
+                    rs.getString("messageUser")
                 );
 
-                //add the Object to the list to return him later
-                list.addAll(managerlist);
+                list.add(managerlist);
 
             }
             conn.close();
