@@ -32,49 +32,39 @@
             <RowConstraints maxHeight="37.000024414062494" minHeight="10.0" prefHeight="37.000024414062494" vgrow="SOMETIMES" />
         </rowConstraints>
          <children>
-            <TextField alignment="CENTER" prefWidth="86.0" promptText="Motif" GridPane.rowIndex="1">
+            <TextField fx:id="motifField" alignment="CENTER" prefWidth="86.0" promptText="Motif" GridPane.rowIndex="1">
                <GridPane.margin>
                   <Insets left="20.0" right="20.0" />
                </GridPane.margin>
             </TextField>
-            <TextArea prefHeight="200.0" prefWidth="200.0" promptText="Commetaires" GridPane.halignment="CENTER" GridPane.rowIndex="2">
+            <TextArea fx:id="commentField" prefHeight="200.0" prefWidth="200.0" promptText="Commentaires" GridPane.halignment="CENTER" GridPane.rowIndex="2">
                <GridPane.margin>
                   <Insets bottom="10.0" left="20.0" right="20.0" top="10.0" />
                </GridPane.margin>
             </TextArea>
-            <ChoiceBox fx:id="choicePiece" onDragDetected="#initialiseChoiceBox" prefHeight="26.0" prefWidth="230.0" GridPane.columnIndex="3" GridPane.halignment="CENTER" GridPane.rowIndex="2" />
-            <Button mnemonicParsing="false" prefHeight="26.0" prefWidth="150.0" text="Supprimer" GridPane.columnIndex="5" GridPane.halignment="CENTER" GridPane.rowIndex="1" />
-            <Button mnemonicParsing="false" prefHeight="26.0" prefWidth="150.0" text="Changer" GridPane.columnIndex="5" GridPane.halignment="CENTER" GridPane.rowIndex="3" />
-            <Button mnemonicParsing="false" prefHeight="26.0" prefWidth="150.0" text="Enregistrer" GridPane.columnIndex="5" GridPane.halignment="CENTER" GridPane.rowIndex="2">
+            <ChoiceBox fx:id="choicePiece" prefHeight="26.0" prefWidth="230.0" GridPane.columnIndex="3" GridPane.halignment="CENTER" GridPane.rowIndex="2" />
+            <Button mnemonicParsing="false" onAction="#onDelete" prefHeight="26.0" prefWidth="150.0" text="Supprimer" GridPane.columnIndex="5" GridPane.halignment="CENTER" GridPane.rowIndex="1" />
+            <Button mnemonicParsing="false" onAction="#onUpdate" prefHeight="26.0" prefWidth="150.0" text="Changer" GridPane.columnIndex="5" GridPane.halignment="CENTER" GridPane.rowIndex="3" />
+            <Button mnemonicParsing="false" onAction="#onSave" prefHeight="26.0" prefWidth="150.0" text="Enregistrer" GridPane.columnIndex="5" GridPane.halignment="CENTER" GridPane.rowIndex="2">
                <GridPane.margin>
                   <Insets left="20.0" right="20.0" />
                </GridPane.margin>
             </Button>
-            <TextField alignment="CENTER" promptText="Client" GridPane.columnIndex="1" GridPane.halignment="CENTER" GridPane.rowIndex="1">
+            <TextField fx:id="clientField" alignment="CENTER" promptText="Client" GridPane.columnIndex="1" GridPane.halignment="CENTER" GridPane.rowIndex="1">
                <GridPane.margin>
                   <Insets left="20.0" right="20.0" />
                </GridPane.margin>
             </TextField>
-            <TextField layoutX="423.0" layoutY="21.0" GridPane.columnIndex="3" GridPane.rowIndex="1">
-               <GridPane.margin>
-                  <Insets left="50.0" right="50.0" />
-               </GridPane.margin>
-            </TextField>
-            <TextField alignment="CENTER" layoutX="423.0" layoutY="100.0" promptText="Mail" GridPane.columnIndex="2" GridPane.rowIndex="1">
+            <TextField fx:id="mailField" alignment="CENTER" promptText="Mail" GridPane.columnIndex="2" GridPane.rowIndex="1">
                <GridPane.margin>
                   <Insets left="20.0" right="20.0" />
                </GridPane.margin>
             </TextField>
-            <TextField alignment="CENTER" promptText="Adresse" GridPane.columnIndex="1" GridPane.rowIndex="2">
+            <TextField fx:id="adresseField" alignment="CENTER" promptText="Adresse" GridPane.columnIndex="1" GridPane.rowIndex="2">
                <GridPane.margin>
                   <Insets left="20.0" right="20.0" />
                </GridPane.margin>
             </TextField>
-            <TextArea prefHeight="200.0" prefWidth="200.0" promptText="User Message" GridPane.rowIndex="3">
-               <GridPane.margin>
-                  <Insets bottom="10.0" left="20.0" right="20.0" top="10.0" />
-               </GridPane.margin>
-            </TextArea>
          </children>
       </GridPane>
       <TableView fx:id="tableView" prefHeight="481.0" prefWidth="1720.0">
@@ -85,7 +75,7 @@
             <TableColumn fx:id="tableUserEmail" minWidth="0.0" prefWidth="98.4000244140625" text="Mail" />
             <TableColumn fx:id="tableUserAdresse" prefWidth="135.99993896484375" text="adresse" />
             <TableColumn fx:id="tableTelephoneNumber" prefWidth="173.60003662109375" text="telephone" />
-            <TableColumn fx:id="tablePieceName" minWidth="7.2000732421875" prefWidth="301.60009765625" text="Piece">
+            <TableColumn text="Piece">
                <columns>
                   <TableColumn fx:id="tablePieceName" prefWidth="180.800048828125" text="Nom" />
                   <TableColumn fx:id="tablePieceType" prefWidth="163.199951171875" text="Type" />
